@@ -66,6 +66,13 @@ h3 small{font-family:Nunito;font-size:13px;color:var(--mute);font-weight:700}
 .dy.key{background:var(--gold);color:#1b2f5c}
 .dy.today{box-shadow:inset 0 0 0 2.5px #fff}
 .dy.sel{box-shadow:inset 0 0 0 2px #8fd0ff}.dy.today.sel{box-shadow:inset 0 0 0 2.5px #fff,0 0 0 2px #8fd0ff}
+.dy small{font-size:8.5px;font-weight:700;line-height:1.05;text-align:center;max-width:100%;padding:0 2px;overflow:hidden;max-height:18px;margin-top:1px}
+.dy.mark{box-shadow:inset 0 -3px 0 #8fd0ff}
+.upc{margin-top:12px;background:var(--card);border-radius:16px;padding:12px 14px}
+.upc .r{display:flex;gap:10px;align-items:center;font-size:14px;padding:7px 0;border-top:1px solid var(--line)}
+.upc .r:first-of-type{border-top:0}
+.upc .d{width:58px;flex:none;font-weight:800;color:var(--gold);font-size:13px}
+.upc .in{font-size:12px;color:var(--mute);margin-left:auto;white-space:nowrap}
 .dy .dt{position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:#8fd0ff}
 .dayv{margin-top:12px;background:var(--card);border-radius:16px;padding:14px}
 .dayv .h{display:flex;justify-content:space-between;align-items:baseline}
@@ -140,6 +147,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:rgba(
   <h3 class="calhd"><span id="mt"></span><span class="nav"><button id="pv">‹</button><button id="td" style="width:auto;padding:0 10px;font-size:13px">Today</button><button id="nx">›</button></span></h3>
   <div class="grid" id="cg"></div>
   <div class="dayv" id="dayv"></div>
+  <div class="upc" id="upc"></div>
   <div class="legend"><span><i style="background:rgba(120,170,235,.7)"></i>Contest prep</span><span><i style="background:rgba(160,130,230,.7)"></i>Mock prep</span><span><i style="background:#f6c86a"></i>Key day</span><span><i style="background:#8fd0ff;border-radius:50%"></i>Google event</span></div>
  </section>
 
@@ -337,13 +345,18 @@ function drawCal(){
  const lead=(new Date(y,m,1).getDay()+6)%7;for(let i=0;i<lead;i++)h+='<div class="dy e"></div>';
  const last=new Date(y,m+1,0).getDate(),tk=key(now);
  for(let d=1;d<=last;d++){const k=key(new Date(y,m,d));let c='dy';RANGES.forEach(r=>{if(k>=r[0]&&k<=r[1])c+=' '+r[2]});
-  const ev=EVENTS[k];if(ev&&ev[1])c+=' '+ev[1];if(new Date(y,m,d).getDay()===0)c+=' su';if(k<tk)c+=' past';if(k===tk)c+=' today';if(k===sel)c+=' sel';
-  h+=`<div class="${c}" data-k="${k}">${d}${(GEV[k]||[]).length?'<i class="dt"></i>':''}</div>`}
+  const ev=EVENTS[k];if(ev)c+=' '+(ev[1]||'mark');if(new Date(y,m,d).getDay()===0)c+=' su';if(k<tk)c+=' past';if(k===tk)c+=' today';if(k===sel)c+=' sel';
+  h+=`<div class="${c}" data-k="${k}">${d}${ev?`<small>${ev[0]}</small>`:''}${(GEV[k]||[]).length?'<i class="dt"></i>':''}</div>`}
  $('cg').innerHTML=h;
  const [yy,mm,dd]=sel.split('-').map(Number),dt=new Date(yy,mm-1,dd),items=[];
  if(EVENTS[sel])items.push(['Plan',EVENTS[sel][0],'#f6c86a']);(GEV[sel]||[]).forEach(e=>items.push([e.a?'All day':fmtD(new Date(e.s)),e.t,e.c||'#8fd0ff']));
  $('dayv').innerHTML=`<div class="h"><b>${DAYS[dt.getDay()]}, ${dd} ${MON[mm-1]}</b><a href="https://calendar.google.com/calendar/r/day/${yy}/${mm}/${dd}" target="_blank">Open ↗</a></div>`+
   (items.length?items.map(i=>`<div class="ev"><i style="background:${i[2]}"></i><b>${i[0]}</b><span>${esc(i[1])}</span></div>`).join(''):'<div class="muted" style="margin-top:8px">No events on this day.</div>');
+ // upcoming key dates from the plan (next 6)
+ const today0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ const up=Object.keys(EVENTS).sort().filter(k=>k>=tk).slice(0,6);
+ $('upc').innerHTML=up.length?'<div class="cat" style="color:var(--gold);margin-bottom:4px">Coming up</div>'+up.map(k=>{const [a,b,c2]=k.split('-').map(Number),dd2=new Date(a,b-1,c2),n=Math.round((dd2-today0)/864e5);
+  return `<div class="r"><span class="d">${c2} ${MON[b-1].slice(0,3)}</span><span>${EVENTS[k][0]}</span><span class="in">${n===0?'today':n===1?'tomorrow':'in '+n+' days'}</span></div>`}).join(''):'';
 }
 $('cg').onclick=e=>{const d=e.target.closest('.dy[data-k]');if(d){sel=d.dataset.k;drawCal()}};
 $('pv').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);drawCal();loadG()};
