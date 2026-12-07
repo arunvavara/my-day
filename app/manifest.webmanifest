@@ -5,7 +5,11 @@
   "start_url": "./#today",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
+  "id": "./",
+  "categories": ["productivity", "lifestyle"],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "handle_links": "preferred",
   "background_color": "#0c1b3d",
   "theme_color": "#0f2350",
   "icons": [

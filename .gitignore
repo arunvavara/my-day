@@ -1,0 +1,5 @@
+dist/
+wallpaper/config.js
+wallpaper/app/
+node_modules/
+.DS_Store
