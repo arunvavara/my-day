@@ -164,6 +164,14 @@ textarea{min-height:76px;resize:vertical;line-height:1.4}
 .subh{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mute);margin:14px 0 8px}
 .off{opacity:.45}
 .mini{width:100%;margin-top:10px;background:none;border:1px dashed var(--line);color:var(--soft);border-radius:12px;padding:9px;font:700 14px Nunito;cursor:pointer}
+html.embed .tabbar{position:sticky}
+.sec .row .ico{font-size:21px;width:30px;text-align:center;flex:none}
+.subnav{display:flex;align-items:center;gap:10px;margin:2px 0 12px}.subnav .pt{font:600 20px Marcellus,serif}
+.subnav .back{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 12px;font:700 14px Nunito,sans-serif;cursor:pointer}
+.urlc{background:var(--card);border-radius:16px;padding:6px 14px 12px;margin-bottom:12px}.urlc .row{display:flex;align-items:center;gap:12px;padding:8px 0;cursor:pointer}
+.urlc .row .bd{flex:1;min-width:0}.urlc .row b{display:block;font-size:15px}.urlc .row span{display:block;font-size:13px;color:var(--soft)}.urlc .row .go{color:var(--mute);font-size:20px}.urlc .row .ico{font-size:21px;width:30px;text-align:center}
+.urlc .url{font:12px/1.4 monospace;color:var(--mute);word-break:break-all;margin:2px 0 8px;user-select:all}
+.note{font-size:12.5px;line-height:1.5;margin:8px 4px 14px}
 </style></head><body>
 
 <header class="sky" id="sky">
@@ -252,44 +260,23 @@ const code=t=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>');
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 const uid=p=>p+Math.random().toString(36).slice(2,8);
 const clone=o=>JSON.parse(JSON.stringify(o));
-let SCRIPT_URL=(()=>{try{return localStorage.getItem('scriptUrl')||''}catch(e){return ''}})();
+const EMBED=/[?&]embed=1/.test(location.search);
+let SCRIPT_URL=(()=>{try{const m=location.search.match(/[?&]u=([^&]+)/);if(m){const u=decodeURIComponent(m[1]);try{localStorage.setItem('scriptUrl',u)}catch(e){}return u}return localStorage.getItem('scriptUrl')||''}catch(e){return ''}})();
+if(EMBED)document.documentElement.classList.add('embed');
 const api=t=>`${SCRIPT_URL}${SCRIPT_URL.includes('?')?'&':'?'}${t}`;
-async function post(body){const r=await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(body)});return r.json()}
+async function post(body){const r=await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(body)});const j=await r.json();if(j&&!j.error&&body&&body.type)ping(body.type);return j}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 const dayCount=(a,b)=>Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
 const inDays=n=>n===0?'today':n===1?'tomorrow':n<0?`${-n} days ago`:`in ${n} days`;
 
-/* ===================== default settings (your current plan) ===================== */
+/* ===================== default settings (empty start: no schedule, no name) ===================== */
 function buildDefault(){
- const R=(s,e,t,d,tag)=>({s,e,t,d,tag});
- const morning=R('07:30','10:30','Morning routine','Exercise · bath · Shambhavi · breakfast + morning tablets','health');
- const brk=R('11:15','11:35','Short break','Toilet · water','brk'), lunch=R('13:30','14:30','Lunch & nap','Tech/AI updates · 20-min nap with calm music','brk');
- const family=R('16:30','18:30','Family time','Family · lamp','family'), dinner=R('19:30','20:00','Dinner','','brk');
- const walk=R('20:00','20:10','Walk','Short walk after dinner','health'), refresh=R('20:45','21:00','Refresh','Night tablets · 2 songs · tick Todoist','brk');
- const dec=(am,pm)=>[morning,R('10:30','11:15','Deep work',am,'deep'),brk,R('11:35','12:30','Deep work',am,'deep'),R('12:30','13:30','Learning','AI in 55 Days','learn'),lunch,
-  R('14:30','16:00','Deep work',pm,'deep'),R('16:00','16:30','Review',"Review today's DSA mistakes",'deep'),family,R('18:30','19:30','Learning','Frontend mastery','learn'),dinner,walk,
-  R('20:10','20:45','Learning','Frontend mastery','learn'),refresh,R('21:00','23:00','Learning','Frontend mastery','learn'),R('23:00','23:30','Wind down','15-min meditation · no phone · sleep','rest')];
- const jan=ig=>[morning,R('10:30','11:15','Deep work','Scaler assignments','deep'),brk,R('11:35','12:30','Deep work','Scaler assignments','deep'),R('12:30','13:30','Learning','AI in 55 Days (till 26 Jan), then job applications','learn'),lunch,
-  R('14:30','16:00','Learning','Frontend mastery','learn'),R('16:00','16:30','Review',"IGNOU recall · yesterday's topics",'degree'),family,R('18:30','19:30','Degree study','IGNOU hard subject · '+ig[0],'degree'),dinner,walk,
-  R('20:10','20:45','Degree study','Light subject · '+ig[1],'degree'),refresh,R('21:00','23:30','Live class','Scaler class','cls'),R('23:30','24:00','Wind down','15-min meditation · no phone · sleep','rest')];
- const sun=j=>[morning,R('10:30','12:30','Learning','Frontend mastery','learn'),R('12:30','14:00','Lunch & rest','','brk'),R('14:00','16:30','Movie time','Weekly OTT movie 🎬','brk'),R('16:30','19:30','Family time','Family · lamp','family'),dinner,R('20:00','20:30','Plan the week','Review this week · plan next week','deep'),
-  ...(j?[R('20:30','22:00','Degree study','IGNOU: weakest subject this week','degree'),R('22:00','23:00','Weekly revision','IGNOU: all subjects, quick recall','degree')]:[R('20:30','23:00','Catch-up','Finish anything pending this week','deep')]),R('23:00','23:30','Wind down','15-min meditation · no phone · sleep','rest')];
- const MS=[1,2,3,4,5,6];
- const IG={1:['BCS-111','EVS'],2:['BCS-012 Maths','EVS'],3:['MCS-202','FEG-02 English'],4:['BEGLA-136','FEG-02 English'],5:['MCS-203','EVS'],6:['MCS-201','Maths practice']};
  return {v:2,
-  profile:{name:'Arun',goalBy:'By June 2027,',goalText:'I am working as an AI Engineer. I create real value for my company, I grow with my team, and my company fully supports me.',promise:'Today, I give my best to my work, my health and my family.'},
-  tags:[{id:'health',name:'Health',emoji:'🌅',color:'#5fc39a'},{id:'deep',name:'Deep work',emoji:'🎯',color:'#f6a04d'},{id:'learn',name:'Learning',emoji:'📚',color:'#6fb2ff'},{id:'degree',name:'Degree study',emoji:'🎓',color:'#c49bff'},
-   {id:'cls',name:'Live class',emoji:'🖥️',color:'#ff7d8f'},{id:'brk',name:'Break',emoji:'☕',color:'#9fb4cc'},{id:'family',name:'Family',emoji:'🏡',color:'#ffd36a'},{id:'rest',name:'Wind down',emoji:'🌙',color:'#7f8fd6'},{id:'todo',name:'To-do',emoji:'☑',color:'#9fe1c1'},{id:'rem',name:'Reminder',emoji:'⏰',color:'#ff9fb5'}],
-  schedules:[
-   {id:'dec1',name:'December · contest prep',days:MS,from:'2026-12-01',to:'2026-12-11',blocks:dec('DSA contest prep','Timed DSA practice')},
-   {id:'dec2',name:'December · mock interview prep',days:MS,from:'2026-12-12',to:'2026-12-20',blocks:dec('DSA mock interview prep','AI course prerequisites')},
-   {id:'dec3',name:'December · interview prep',days:MS,from:'2026-12-21',to:'2027-01-07',blocks:dec('DSA practice + interview prep','AI course prerequisites')},
-   {id:'sun1',name:'Sunday · December',days:[0],from:'2026-12-01',to:'2027-01-07',blocks:sun(false)},
-   ...MS.map(d=>({id:'jan'+d,name:'Jan–Jun · '+DAYS[d],days:[d],from:'2027-01-08',to:'',blocks:jan(IG[d])})),
-   {id:'sun2',name:'Sunday · Jan–Jun',days:[0],from:'2027-01-08',to:'',blocks:sun(true)}],
-  keydates:[{date:'2026-12-04',to:'2026-12-09',label:'Contest prep',style:'prep'},{date:'2026-12-10',to:'',label:'Light revision',style:'rev'},{date:'2026-12-11',to:'',label:'Scaler contest',style:'key'},
-   {date:'2026-12-12',to:'2026-12-18',label:'Mock prep',style:'mock'},{date:'2026-12-15',to:'',label:'AI prereqs start',style:'mark'},{date:'2026-12-19',to:'',label:'Mock interview',style:'key'},
-   {date:'2027-01-08',to:'',label:'Scaler restarts',style:'key'},{date:'2027-01-26',to:'',label:'AI in 55 Days ends',style:'mark'}],
+  profile:{name:'',goalBy:'',goalText:'',promise:''},
+  tags:[{id:'health',name:'Health',emoji:'🌅',color:'#5fc39a'},{id:'deep',name:'Deep work',emoji:'🎯',color:'#f6a04d'},{id:'learn',name:'Learning',emoji:'📚',color:'#6fb2ff'},
+   {id:'brk',name:'Break',emoji:'☕',color:'#9fb4cc'},{id:'family',name:'Family',emoji:'🏡',color:'#ffd36a'},{id:'rest',name:'Wind down',emoji:'🌙',color:'#7f8fd6'},
+   {id:'todo',name:'To-do',emoji:'☑',color:'#9fe1c1'},{id:'rem',name:'Reminder',emoji:'⏰',color:'#ff9fb5'}],
+  schedules:[],keydates:[],
   feeds:defaultFeeds(),topics:defaultTopics()};
 }
 const QUOTES=[['Arise, awake, and stop not till the goal is reached.','Swami Vivekananda'],['Dream is not that which you see while sleeping; it is something that does not let you sleep.','A. P. J. Abdul Kalam'],['The future depends on what you do today.','Mahatma Gandhi'],['It does not matter how slowly you go as long as you do not stop.','Confucius'],['We are what we repeatedly do. Excellence, then, is not an act, but a habit.','Will Durant'],['Well begun is half done.','Aristotle'],['Small deeds done are better than great deeds planned.','Peter Marshall'],['You have power over your mind, not outside events. Realize this, and you will find strength.','Marcus Aurelius'],['Luck is what happens when preparation meets opportunity.','Seneca'],['Energy and persistence conquer all things.','Benjamin Franklin'],['Do the hard jobs first. The easy jobs will take care of themselves.','Dale Carnegie'],['Start where you are. Use what you have. Do what you can.','Arthur Ashe'],['Fall seven times, stand up eight.','Japanese proverb'],['Take up one idea. Make that one idea your life.','Swami Vivekananda'],['If you want to shine like a sun, first burn like a sun.','A. P. J. Abdul Kalam'],['Slow progress is still progress.','Proverb'],['Act as if what you do makes a difference. It does.','William James'],['A journey of a thousand miles begins with a single step.','Lao Tzu'],['First, solve the problem. Then, write the code.','John Johnson'],['Simplicity is prerequisite for reliability.','Edsger W. Dijkstra'],['Almost everything will work again if you unplug it for a few minutes, including you.','Anne Lamott'],['One day at a time.','Proverb'],['Be patient with yourself. Nothing in nature blooms all year.','Proverb'],["It always seems impossible until it's done.",'Nelson Mandela'],['The man who moves a mountain begins by carrying away small stones.','Confucius'],['Learning never exhausts the mind.','Leonardo da Vinci'],["Don't watch the clock; do what it does. Keep going.",'Sam Levenson'],['Strive not to be a success, but rather to be of value.','Albert Einstein'],['Talk is cheap. Show me the code.','Linus Torvalds'],['The expert in anything was once a beginner.','Helen Hayes'],['Discipline is the bridge between goals and accomplishment.','Jim Rohn'],['Health is the greatest gift, contentment the greatest wealth.','Gautama Buddha'],['You are never too old to set another goal or to dream a new dream.','Les Brown'],['Rest is not idleness; it is how you keep going.','Proverb']];
@@ -297,7 +284,7 @@ const QUOTES=[['Arise, awake, and stop not till the goal is reached.','Swami Viv
 /* ===================== settings state ===================== */
 function defaultFeeds(){return [['TechCrunch AI','AI','https://techcrunch.com/category/artificial-intelligence/feed/'],['VentureBeat AI','AI','https://venturebeat.com/category/ai/feed/'],['The Verge','Tech','https://www.theverge.com/rss/index.xml'],
  ['GSMArena','Gadgets','https://www.gsmarena.com/rss-news-reviews.php3'],['Engadget','Gadgets','https://www.engadget.com/rss.xml'],['dev.to · JavaScript','Dev','https://dev.to/feed/tag/javascript'],['dev.to · React','Dev','https://dev.to/feed/tag/react']].map((f,i)=>({id:'f'+i,name:f[0],tag:f[1],url:f[2],on:true}))}
-function defaultTopics(){return [['Angular','Angular'],['React','React'],['JS','JavaScript'],['TS','TypeScript'],['Web','Web development: HTML, CSS, performance, accessibility'],['Node','Node.js'],['AWS','AWS'],['DevOps','CI/CD, Docker, Kubernetes, Git, monitoring']].map(t=>({tag:t[0],label:t[1],on:true}))}
+function defaultTopics(){return [['AI','Using AI tools well: prompts, workflows, safe habits'],['Focus','Deep work, planning, avoiding distraction'],['Health','Sleep, movement, nutrition, mental wellbeing'],['Money','Personal finance basics, saving, budgeting'],['Writing','Clear writing for email and work']].map(t=>({tag:t[0],label:t[1],on:true}))}
 const EXTRA_TAGS=[{id:'todo',name:'To-do',emoji:'☑',color:'#9fe1c1'},{id:'rem',name:'Reminder',emoji:'⏰',color:'#ff9fb5'}];
 function ensureCfg(c){c.tags=c.tags||[];EXTRA_TAGS.forEach(t=>{if(!c.tags.some(x=>x.id===t.id))c.tags.push({...t})});if(!Array.isArray(c.feeds)||!c.feeds.length)c.feeds=defaultFeeds();if(!Array.isArray(c.topics)||!c.topics.length)c.topics=defaultTopics();return c}
 let CFG=ensureCfg(ls('cfg')||buildDefault()), SAVED=clone(CFG), DIRTY=false, SHEET_URL=ls('sheetUrl')||'';
@@ -350,7 +337,7 @@ function drawHeader(now){const P=CFG.profile||{},hr=now.getHours();
  const doy=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(now.getFullYear(),0,0))/864e5),q=QUOTES[(doy+now.getFullYear())%QUOTES.length];
  $('quote').innerHTML=`“${q[0]}” <i>— ${q[1]}</i>`}
 const tagChip=id=>{const c=TAG(id);return `<span class="ctag" style="color:${c[2]}">${c[1]} ${esc(c[0])}</span>`};
-function drawToday(now){
+function drawToday0(now){
  const p=dayPlan(now),t=now.getHours()*60+now.getMinutes(),k=key(now),dn=DONEMAP[k]||{};
  drawTodoPane(now,k);drawDonePane(k);
  document.querySelectorAll('#tseg button').forEach(b=>b.classList.toggle('on',b.dataset.s===TSEG));
@@ -373,6 +360,10 @@ function drawToday(now){
  $('showAll').textContent=showAll?'Hide ticked items':`Show ticked items (${done})`;$('showAll').style.display=done?'':'none';
  const used=[...new Set(p.map(b=>b.c))];$('legend').innerHTML=used.map(id=>{const c=TAG(id);return `<span><i style="background:${c[2]}"></i>${esc(c[0])}</span>`}).join('');
 }
+function drawToday(now){drawToday0(now);
+ const k=key(now),none=!CFG.schedules.length&&!(DAYOV[k]&&DAYOV[k].blocks);
+ if(none){$('blocks').innerHTML='<div class="empty onb"><div style="font-size:34px">🗓</div><h3>Your day is empty</h3><p>Create your first schedule and it will show here, with the time left on each item.</p><button class="btn" id="onb">Create my first schedule</button></div>';
+  $('showAll').hidden=true;$('onb').onclick=()=>{go('set');setTimeout(()=>editSchedule(-1),80)}}}
 $('showAll').onclick=()=>{showAll=!showAll;drawToday(NOW())};
 $('tseg').onclick=e=>{const b=e.target.closest('button');if(b){TSEG=b.dataset.s;drawToday(NOW())}};
 $('blocks').onclick=e=>{const a=e.target.closest('[data-tick]');if(a)return tickBlock(a.dataset.tick);const m=e.target.closest('[data-menu]');if(m)blockMenu(m.dataset.menu)};
@@ -399,7 +390,7 @@ function drawDonePane(k){
  const ic={block:'🗓',task:'☑',reminder:'⏰'},tg=name=>{const t=CFG.tags.find(x=>x.name===name);return t?t.color:'#9fb4cc'};
  $('tp-done').innerHTML=`<div class="sum"><span><b>${L.length}</b> done today</span><span>🗓 ${c('block')}</span><span>☑ ${c('task')}</span><span>⏰ ${c('reminder')}</span></div>`+
   (L.length?`<div class="cards">${L.map(x=>`<div class="item"><div style="font-size:20px">${ic[x.type]||'•'}</div><div class="bd"><b>${esc(x.item)}</b><span>${esc(x.planned||'')}</span>${x.tag?`<span class="ctag" style="color:${tg(x.tag)}">${esc(x.tag)}</span>`:''}</div><div class="when">${esc(x.at)}</div></div>`).join('')}</div>`:'<div class="empty">Nothing ticked yet. Tick items on your schedule, to-dos and reminders and they appear here and in the “Daily Log” tab of your Google Sheet.</div>')+
-  (SHEET_URL?`<button class="mini" onclick="window.open(SHEET_URL,'_blank')">Open the Daily Log in Google Sheets ↗</button>`:'');
+  (sheetLink('log')?`<button class="mini" onclick="window.open(sheetLink('log'),'_blank')">Open the Daily Log in Google Sheets ↗</button>`:'');
 }
 
 /* ===================== calendar ===================== */
@@ -468,7 +459,7 @@ async function loadRem(){if(!SCRIPT_URL)return;
 let TODO_ERR=false;
 function editReminder(){const n=NOW(),d=new Date(n.getTime()+3600e3);
  openSheet(`<h3>New reminder</h3>
-  <label class="lbl">Title</label><input id="f_t" placeholder="e.g. Scaler DSA contest">
+  <label class="lbl">Title</label><input id="f_t" placeholder="e.g. Project review">
   <div class="two"><div><label class="lbl">Date</label><input id="f_d" type="date" value="${key(d)}"></div><div><label class="lbl">Time</label><input id="f_h" type="time" value="${pad(d.getHours())}:00"></div></div>
   <label class="lbl">Notify me</label><select id="f_a"><option value="0">At the time</option><option value="5">5 min before</option><option value="10" selected>10 min before</option><option value="30">30 min before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select>
   <label class="lbl">Tag</label><select id="f_tag">${tagOptions('rem')}</select>
@@ -538,48 +529,75 @@ const STYLES=[['key','Gold (key day)'],['rev','Amber'],['prep','Blue'],['mock','
 const DAYSH=['S','M','T','W','T','F','S'];
 const daysLabel=d=>{const s=[...d].sort();if(s.join()==='1,2,3,4,5,6')return 'Mon–Sat';if(s.length===7)return 'Every day';if(s.join()==='1,2,3,4,5')return 'Mon–Fri';if(s.join()==='0,6')return 'Weekends';return s.map(x=>DAYS[x].slice(0,3)).join(', ')||'No days'};
 const rangeLabel=s=>s.from||s.to?`${s.from?fmtDay(new Date(s.from+'T00:00')):'…'} → ${s.to?fmtDay(new Date(s.to+'T00:00')):'ongoing'}`:'Always';
+/* settings is a small menu: a home list of categories, each opening its own page with a back button */
+let SPAGE='home',LINKS=ls('links')||{};
+const sheetLink=k=>LINKS[k]||SHEET_URL||'';
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const mrow=(a,ico,t,sub,go,at)=>`<div class="row" data-a="${a}" ${at||''}><div class="ico">${ico}</div><div class="bd"><b>${t}</b><span>${sub}</span></div><div class="go">${go||'›'}</div></div>`;
+const goto=(p,ico,t,sub)=>mrow('open',ico,t,sub,'›',`data-p="${p}"`);
+const urlCard=(k,ico,title,desc)=>{const u=sheetLink(k);return `<div class="urlc"><div class="row" data-a="link" data-k="${k}"><div class="ico">${ico}</div><div class="bd"><b>${title}</b><span>${desc}</span></div><div class="go">↗</div></div>
+  ${u?`<div class="url">${esc(u)}</div><button class="mini" data-a="copy" data-k="${k}">Copy link</button>`:'<div class="url muted">Connect your Google script first (Settings → App &amp; connection).</div>'}</div>`};
+const SPAGES={
+ sched:['🗓','Schedules'],tags:['🏷','Tags'],kd:['📌','Key dates'],news:['📰','News sources'],tips:['💡','Tip topics'],sheets:['📊','Google Sheets'],app:['📱','App & connection']};
 function drawSettings(){
- const P=CFG.profile||{};
- const conn=SCRIPT_URL?`<span style="color:#7fd8b0">Connected</span>`:'<span>Not connected · settings stay on this phone</span>';
+ const P=CFG.profile||{},ok=!!SCRIPT_URL;
  $('sstat').textContent=DIRTY?'unsaved':'';
- $('settings').innerHTML=`
- <div class="lbl">Connection</div>
- <div class="sec"><div class="row" data-a="conn"><div class="bd"><b>Google script</b>${conn}</div><div class="go">›</div></div>
-  ${SHEET_URL?`<div class="row" data-a="sheet"><div class="bd"><b>Open data in Google Sheets</b><span>Edit schedules in a spreadsheet too</span></div><div class="go">↗</div></div>`:''}</div>
- <div class="lbl">Profile &amp; goal</div>
- <div class="sec"><div class="row" data-a="profile"><div class="bd"><b>${esc(P.name||'Your name')}</b><span>${esc((P.goalBy||'')+' '+(P.goalText||''))}</span></div><div class="go">›</div></div></div>
- <div class="lbl">Schedules</div>
- <div class="sec">${CFG.schedules.map((s,i)=>`<div class="row" data-a="sched" data-i="${i}"><div class="bd"><b>${esc(s.name)}</b><span>${daysLabel(s.days||[])} · ${rangeLabel(s)} · ${s.blocks.length} blocks</span></div><div class="go">›</div></div>`).join('')||'<div class="row"><div class="bd"><span>No schedules yet</span></div></div>'}</div>
- <button class="add" data-a="newsched" style="margin-top:0">+ New schedule</button>
- <div class="lbl">Tags</div>
- <div class="sec">${CFG.tags.map((t,i)=>`<div class="row" data-a="tag" data-i="${i}"><span class="sw" style="background:${esc(t.color)}"></span><div class="bd"><b>${esc(t.emoji)} ${esc(t.name)}</b></div><div class="go">›</div></div>`).join('')}</div>
- <button class="add" data-a="newtag" style="margin-top:0">+ New tag</button>
- <div class="lbl">Key dates (shown on the calendar)</div>
- <div class="sec">${CFG.keydates.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(k=>`<div class="row" data-a="kd" data-i="${CFG.keydates.indexOf(k)}"><div class="bd"><b>${esc(k.label)}</b><span>${fmtDay(new Date(k.date+'T00:00'))}${k.to?' → '+fmtDay(new Date(k.to+'T00:00')):''} · ${(STYLES.find(s=>s[0]===k.style)||['','Underline'])[1]}</span></div><div class="go">›</div></div>`).join('')||'<div class="row"><div class="bd"><span>None</span></div></div>'}</div>
- <button class="add" data-a="newkd" style="margin-top:0">+ New key date</button>
- <div class="lbl" id="sec-feeds">News sources (RSS)</div>
- <div class="sec">${CFG.feeds.map((f,i)=>`<div class="row ${f.on===false?'off':''}" data-a="feed" data-i="${i}"><div class="bd"><b>${esc(f.name)}</b><span>${esc(f.tag)} · ${esc(hostOf(f.url))}${f.on===false?' · off':''}</span></div><div class="go">›</div></div>`).join('')}</div>
- <button class="add" data-a="newfeed" style="margin-top:0">+ New news source</button>
- <div class="lbl">Tip topics (3 tips each, every day)</div>
- <div class="sec">${CFG.topics.map((t,i)=>`<div class="row ${t.on===false?'off':''}" data-a="topic" data-i="${i}"><div class="bd"><b>${esc(t.tag)}</b><span>${esc(t.label||'')}${t.on===false?' · off':''}</span></div><div class="go">›</div></div>`).join('')}</div>
- <button class="add" data-a="newtopic" style="margin-top:0">+ New topic</button>
- <div class="lbl">To-dos, reminders &amp; log</div>
- <div class="sec"><div class="row" data-a="lists"><div class="bd"><b>To-dos &amp; reminders</b><span>Google Tasks and Google Calendar</span></div><div class="go">›</div></div>
-  ${SHEET_URL?`<div class="row" data-a="sheet"><div class="bd"><b>Daily Log (Google Sheet)</b><span>Open the sheet · tab “Daily Log”</span></div><div class="go">↗</div></div>`:''}</div>
- <div class="lbl">More</div>
- <div class="sec"><div class="row" data-a="install"><div class="bd"><b>Install on this phone</b><span>Add My Day to your home screen</span></div><div class="go">›</div></div>
-  <div class="row" data-a="reset"><div class="bd"><b>Reset to Arun's plan</b><span>Replace your schedules with the original plan</span></div><div class="go">›</div></div></div>
- <p class="muted" style="text-align:center;font-size:12px;margin:16px 0 8px">My Day · settings ${SCRIPT_URL?'sync with your Google Sheet':'are saved on this phone'}</p>`;
+ let h='';
+ if(SPAGE==='home'){
+  h=`<div class="lbl">Your Google Sheets</div>
+  <div class="sec">${ok?mrow('link','🗓','Schedule sheet','Edit your schedules in a spreadsheet','↗','data-k="schedule"')+mrow('link','✅','Daily progress sheet','Everything you completed, by day','↗','data-k="log"'):mrow('open','🔌','Not connected yet','Connect your Google script to see your sheets','›','data-p="app"')}
+   ${ok?goto('sheets','🔗','Sheet links','See and copy the web addresses'):''}</div>
+  <div class="lbl">My plan</div>
+  <div class="sec">${mrow('profile','👤',esc(P.name||'Profile & goal'),esc(P.goalBy||P.goalText?(P.goalBy||'')+' '+(P.goalText||''):'Your name, goal and daily promise'))}
+   ${goto('sched','🗓','Schedules',CFG.schedules.length?plural(CFG.schedules.length,'schedule'):'None yet · create your first')}
+   ${goto('tags','🏷','Tags',plural(CFG.tags.length,'tag')+' · colours and icons')}
+   ${goto('kd','📌','Key dates',CFG.keydates.length?plural(CFG.keydates.length,'date')+' on your calendar':'Exams, deadlines, trips')}</div>
+  <div class="lbl">Feed</div>
+  <div class="sec">${goto('news','📰','News sources',plural(CFG.feeds.filter(f=>f.on!==false).length,'source')+' on'+' · RSS links')}
+   ${goto('tips','💡','Tip topics',plural(CFG.topics.filter(t=>t.on!==false).length,'topic')+' on · 3 tips each per day')}</div>
+  <div class="lbl">Tasks</div>
+  <div class="sec">${mrow('lists','✅','To-dos & reminders','Google Tasks and Google Calendar','›')}</div>
+  <div class="lbl">App</div>
+  <div class="sec">${goto('app','📱','App & connection',(ok?'Connected':'Not connected')+' · install · reset')}</div>
+  <p class="muted" style="text-align:center;font-size:12px;margin:16px 0 8px">My Day · settings ${ok?'sync with your Google Sheet':'are saved on this phone'}</p>`;
+ }else{
+  const pg=SPAGES[SPAGE]||['','Settings'];
+  h=`<div class="subnav"><button class="back" data-a="back">‹ Settings</button><div class="pt">${pg[0]} ${pg[1]}</div></div>`;
+  if(SPAGE==='sched')h+=`<div class="sec">${CFG.schedules.map((s,i)=>mrow('sched','🗓',esc(s.name),`${daysLabel(s.days||[])} · ${rangeLabel(s)} · ${plural(s.blocks.length,'block')}`,'›',`data-i="${i}"`)).join('')||'<div class="row"><div class="bd"><span>No schedules yet. Create your first one below.</span></div></div>'}</div>
+   <button class="add" data-a="newsched" style="margin-top:0">+ New schedule</button>
+   <p class="muted note">A schedule applies to the days you choose. If two schedules cover the same day, the one with the shorter date range wins.</p>
+   ${ok?urlCard('schedule','🗓','Open the schedule sheet','Tab “Schedules” and “Blocks”'):''}`;
+  if(SPAGE==='tags')h+=`<div class="sec">${CFG.tags.map((t,i)=>`<div class="row" data-a="tag" data-i="${i}"><span class="sw" style="background:${esc(t.color)}"></span><div class="bd"><b>${esc(t.emoji)} ${esc(t.name)}</b></div><div class="go">›</div></div>`).join('')}</div><button class="add" data-a="newtag" style="margin-top:0">+ New tag</button>
+   <p class="muted note">Tags colour your schedule items, to-dos and reminders, and group your Daily Log.</p>`;
+  if(SPAGE==='kd')h+=`<div class="sec">${CFG.keydates.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(k=>`<div class="row" data-a="kd" data-i="${CFG.keydates.indexOf(k)}"><div class="bd"><b>${esc(k.label)}</b><span>${fmtDay(new Date(k.date+'T00:00'))}${k.to?' → '+fmtDay(new Date(k.to+'T00:00')):''} · ${(STYLES.find(s=>s[0]===k.style)||['','Underline'])[1]}</span></div><div class="go">›</div></div>`).join('')||'<div class="row"><div class="bd"><span>No key dates yet</span></div></div>'}</div><button class="add" data-a="newkd" style="margin-top:0">+ New key date</button>
+   <p class="muted note">Key dates are marked on the calendar (exams, deadlines, trips).</p>`;
+  if(SPAGE==='news')h+=`<div class="sec">${CFG.feeds.map((f,i)=>`<div class="row ${f.on===false?'off':''}" data-a="feed" data-i="${i}"><div class="bd"><b>${esc(f.name)}</b><span>${esc(f.tag)} · ${esc(hostOf(f.url))}${f.on===false?' · off':''}</span></div><div class="go">›</div></div>`).join('')}</div><button class="add" data-a="newfeed" style="margin-top:0">+ New news source</button>
+   <p class="muted note">Paste any RSS or Atom link. News refreshes every hour.</p>`;
+  if(SPAGE==='tips')h+=`<div class="sec">${CFG.topics.map((t,i)=>`<div class="row ${t.on===false?'off':''}" data-a="topic" data-i="${i}"><div class="bd"><b>${esc(t.tag)}</b><span>${esc(t.label||'')}${t.on===false?' · off':''}</span></div><div class="go">›</div></div>`).join('')}</div><button class="add" data-a="newtopic" style="margin-top:0">+ New topic</button>
+   <p class="muted note">You get 3 new tips per topic every day (needs an AI key in your Google script).</p>`;
+  if(SPAGE==='sheets')h+=(ok?urlCard('schedule','🗓','Schedule sheet','Schedules and blocks')+urlCard('log','✅','Daily progress sheet','What you completed each day')+urlCard('all','📊','Whole workbook','All tabs: Profile, Tags, Schedules, Blocks, KeyDates, Feeds, Topics, Day, Daily Log')
+   +'<p class="muted note">The links open in Google Sheets. You can edit there too; changes show in the app after the next sync.</p>':'<div class="sec"><div class="row"><div class="bd"><span>Connect your Google script first.</span></div></div></div>');
+  if(SPAGE==='app')h+=`<div class="sec">${mrow('conn','🔌','Google script',ok?'<span style="color:#7fd8b0">Connected</span>':'Not connected · settings stay on this phone')}
+   ${mrow('none','⚡','Instant sync',ok?(SSE_OK?'<span style="color:#7fd8b0">Live</span> · changes arrive within seconds':'Waiting · checks every few minutes'):'Needs a connection','')}
+   ${mrow('install','📲','Install on this phone','Add My Day to your home screen')}</div>
+   <div class="lbl">Danger zone</div><div class="sec">${mrow('reset','🧹','Clear schedules, tags and key dates','Start again with an empty plan')}</div>`;
+ }
+ $('settings').innerHTML=h;
 }
 $('settings').onclick=e=>{const r=e.target.closest('[data-a]');if(!r)return;const a=r.dataset.a,i=+r.dataset.i;
- ({conn:editConn,sheet:()=>window.open(SHEET_URL,'_blank'),profile:editProfile,sched:()=>editSchedule(i),newsched:()=>editSchedule(-1),tag:()=>editTag(i),newtag:()=>editTag(-1),
+ if(a==='open'){SPAGE=r.dataset.p;drawSettings();scrollTo(0,0);return}
+ if(a==='back'){SPAGE='home';drawSettings();scrollTo(0,0);return}
+ if(a==='link'){const u=sheetLink(r.dataset.k);if(u)window.open(u,'_blank');else toast('Connect your Google script first');return}
+ if(a==='copy'){const u=sheetLink(r.dataset.k);try{navigator.clipboard.writeText(u).then(()=>toast('Link copied'),()=>toast(u))}catch(x){toast(u)}return}
+ if(a==='none')return;
+ ({conn:editConn,profile:editProfile,sched:()=>editSchedule(i),newsched:()=>editSchedule(-1),tag:()=>editTag(i),newtag:()=>editTag(-1),
    kd:()=>editKeyDate(i),newkd:()=>editKeyDate(-1),install:showInstall,reset:resetPlan,feed:()=>editFeed(i),newfeed:()=>editFeed(-1),topic:()=>editTopic(i),newtopic:()=>editTopic(-1),lists:()=>go('rem')})[a]()};
 const hostOf=u=>String(u||'').replace(/^https?:\/\/(www\.)?/,'').split('/')[0];
 function editFeed(i){const f=i>=0?clone(CFG.feeds[i]):{id:uid('f'),name:'',tag:'Tech',url:'',on:true};
  openSheet(`<h3>${i>=0?'Edit news source':'New news source'}</h3>
  <label class="lbl">Name</label><input id="n_n" value="${esc(f.name)}" placeholder="e.g. The Verge">
  <label class="lbl">RSS or Atom link</label><input id="n_u" type="url" value="${esc(f.url)}" placeholder="https://example.com/feed">
- <label class="lbl">Tag (small label on each story)</label><input id="n_t" list="ftags" value="${esc(f.tag)}" maxlength="12"><datalist id="ftags"><option value="AI"><option value="Tech"><option value="Gadgets"><option value="Dev"><option value="India"><option value="Kerala"><option value="World"></datalist>
+ <label class="lbl">Tag (small label on each story)</label><input id="n_t" list="ftags" value="${esc(f.tag)}" maxlength="12"><datalist id="ftags"><option value="AI"><option value="Tech"><option value="Gadgets"><option value="Dev"><option value="World"></datalist>
  <label class="lbl">Show in my feed</label><select id="n_o"><option value="1" ${f.on!==false?'selected':''}>On</option><option value="0" ${f.on===false?'selected':''}>Off</option></select>
  <p class="muted" style="font-size:12.5px">News refreshes every hour. After you save, the list is fetched again.</p>
  <div class="btns"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="n_ok">Done</button></div>${i>=0?'<div class="btns"><button class="btn danger" id="n_del">Delete source</button></div>':''}`);
@@ -639,7 +657,7 @@ function editBlock(s,k,back){const b=k>=0?clone(s.blocks[k]):{s:'09:00',e:'10:00
  openSheet(`<h3>${k>=0?'Edit block':'New time block'}</h3>
  <div class="two"><div><label class="lbl">Start</label><input id="b_s" type="time" value="${esc(b.s)}"></div><div><label class="lbl">End</label><input id="b_e" type="time" value="${esc(b.e==='24:00'?'00:00':b.e)}"></div></div>
  <label class="lbl">Title</label><input id="b_t" value="${esc(b.t)}" placeholder="e.g. Deep work">
- <label class="lbl">Details</label><input id="b_d" value="${esc(b.d)}" placeholder="e.g. Scaler assignments">
+ <label class="lbl">Details</label><input id="b_d" value="${esc(b.d)}" placeholder="e.g. Study session">
  <label class="lbl">Tag</label><select id="b_g">${tagOptions(b.tag)}</select>
  <div class="btns"><button class="btn ghost" id="b_back">Back</button><button class="btn" id="b_ok">${k>=0?'Update':'Add block'}</button></div>
  ${k>=0?'<div class="btns"><button class="btn danger" id="b_del">Delete block</button></div>':''}`);
@@ -662,7 +680,7 @@ function editTag(i){const t=i>=0?clone(CFG.tags[i]):{id:uid('t'),name:'',emoji:'
   if(!await confirmBox(used?`${used} blocks use "${t.name}". Delete anyway? They will show as "Other".`:`Delete "${t.name}"?`))return editTag(i);CFG.tags.splice(i,1);closeSheet();setDirty(true)}}
 function editKeyDate(i){const k=i>=0?clone(CFG.keydates[i]):{date:key(NOW()),to:'',label:'',style:'key'};
  openSheet(`<h3>${i>=0?'Edit key date':'New key date'}</h3>
- <label class="lbl">Label</label><input id="k_l" value="${esc(k.label)}" placeholder="e.g. DSA contest">
+ <label class="lbl">Label</label><input id="k_l" value="${esc(k.label)}" placeholder="e.g. Exam week">
  <div class="two"><div><label class="lbl">Date</label><input id="k_d" type="date" value="${esc(k.date)}"></div><div><label class="lbl">To (for a range)</label><input id="k_t" type="date" value="${esc(k.to)}"></div></div>
  <label class="lbl">Look on the calendar</label><select id="k_s">${STYLES.map(s=>`<option value="${s[0]}" ${s[0]===k.style?'selected':''}>${s[1]}</option>`).join('')}</select>
  <div class="btns"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="k_ok">Done</button></div>
@@ -671,17 +689,18 @@ function editKeyDate(i){const k=i>=0?clone(CFG.keydates[i]):{date:key(NOW()),to:
   if(i>=0)CFG.keydates[i]=n;else CFG.keydates.push(n);closeSheet();setDirty(true)};
  if(i>=0)$('k_del').onclick=()=>{CFG.keydates.splice(i,1);closeSheet();setDirty(true)}}
 function showInstall(){const ios=/iphone|ipad/i.test(navigator.userAgent);openSheet(`<h3>Install My Day</h3><p class="muted" style="line-height:1.6">${ios?'In Safari tap <b>Share</b> → <b>Add to Home Screen</b>.':'In Chrome tap the menu <b>⋮</b> → <b>Install app</b> (or <b>Add to Home screen</b>).'}<br>It opens full-screen and works offline with your last saved data.</p><div class="btns"><button class="btn" data-close>OK</button></div>`)}
-async function resetPlan(){if(!await confirmBox('Replace all schedules, tags and key dates with the original plan?'))return;const p=CFG.profile,f=CFG.feeds,tp=CFG.topics;CFG=buildDefault();CFG.profile=p;CFG.feeds=f;CFG.topics=tp;setDirty(true)}
+async function resetPlan(){if(!await confirmBox('Remove all schedules and key dates, and restore the standard tags?'))return;const p=CFG.profile,f=CFG.feeds,tp=CFG.topics;CFG=buildDefault();CFG.profile=p;CFG.feeds=f;CFG.topics=tp;setDirty(true)}
 $('save').onclick=saveConfig;$('undo').onclick=()=>{CFG=clone(SAVED);ls('cfg',CFG);setDirty(false)};
 async function saveConfig(){
  if(!SCRIPT_URL){SAVED=clone(CFG);setDirty(false);toast('Saved on this phone');return}
  $('save').disabled=true;$('save').textContent='Saving…';
- try{const fc=JSON.stringify([CFG.feeds,CFG.topics])!==JSON.stringify([SAVED.feeds,SAVED.topics]);const r=await post({type:'saveConfig',config:CFG});if(r.error)throw r.error;SAVED=clone(CFG);if(fc){loadNews();loadTips()}if(r.sheet){SHEET_URL=r.sheet;ls('sheetUrl',SHEET_URL)}setDirty(false);toast('Saved to Google ✓')}
+ try{const fc=JSON.stringify([CFG.feeds,CFG.topics])!==JSON.stringify([SAVED.feeds,SAVED.topics]);const r=await post({type:'saveConfig',config:CFG});if(r.error)throw r.error;SAVED=clone(CFG);if(fc){loadNews();loadTips()}if(r.sheet){SHEET_URL=r.sheet;ls('sheetUrl',SHEET_URL)}if(r.links){LINKS=r.links;ls('links',LINKS)}setDirty(false);toast('Saved to Google ✓')}
  catch(x){toast('Could not save: '+x)}
  $('save').disabled=false;$('save').textContent='Save'}
 async function loadConfig(){if(!SCRIPT_URL)return;
  try{const r=await (await fetch(api('type=config'))).json();
   if(r&&r.sheet){SHEET_URL=r.sheet;ls('sheetUrl',SHEET_URL)}
+  if(r&&r.links){LINKS=r.links;ls('links',LINKS)}
   if(r&&r.empty){const res=await post({type:'saveConfig',config:CFG});if(res.ok){SAVED=clone(CFG);toast('Your plan was saved to a new Google Sheet')}}
   else if(r&&r.schedules&&!DIRTY){CFG=ensureCfg({v:2,profile:r.profile||{},tags:r.tags||[],schedules:r.schedules,keydates:r.keydates||[],feeds:r.feeds,topics:r.topics});SAVED=clone(CFG);ls('cfg',CFG)}
   renderAll()}catch(e){}}
@@ -717,8 +736,21 @@ async function toggleTodoItem(id){const it=TODO.find(x=>x.id===id);if(!it)return
 async function toggleRemItem(id){const it=REM.find(x=>x.id===id);if(!it)return;it.done=!it.done;ls('rem',REM);const now=NOW(),k=key(now);
  logLocal(k,{type:'reminder',id,item:it.title,planned:it.start.slice(0,10)+' '+fmtD(new Date(it.start)),tag:TAG(it.tag||'rem')[0],at:hhmm(now)},it.done);renderAll();
  send({type:'doneReminder',id,title:it.title,start:it.start,tag:it.tag||'rem',done:it.done})}
+let DREV='',DFULL=0;
+const quiet=()=>{const h=new Date().getHours();return h>=1&&h<7};
+/* ===== instant sync: the script gives us a private ntfy.sh channel; every save pings it, every open app listens ===== */
+const CID=Math.random().toString(36).slice(2,8);let TOPIC=ls('topic')||'',ES=null,SSE_OK=false,SYNC_T=0,POLLN=0;
+async function ensureTopic(){if(TOPIC||!SCRIPT_URL)return TOPIC;try{const r=await (await fetch(api('type=topic'))).json();if(r&&r.topic){TOPIC=r.topic;ls('topic',TOPIC)}}catch(e){}return TOPIC}
+function ping(kind){if(!TOPIC)return;try{fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:CID+':'+kind,keepalive:true}).catch(()=>{})}catch(e){}}
+function reloadAll(){DREV='';loadDay();loadRem();if(!DIRTY)loadConfig()}
+async function startSync(){if(ES||!SCRIPT_URL||document.hidden)return;await ensureTopic();if(!TOPIC||ES)return;
+ try{ES=new EventSource('https://ntfy.sh/'+TOPIC+'/sse');
+  ES.onopen=()=>{SSE_OK=true};ES.onerror=()=>{SSE_OK=false};
+  ES.onmessage=ev=>{let d;try{d=JSON.parse(ev.data)}catch(e){return}if(d.event!=='message'||String(d.message||'').startsWith(CID+':'))return;
+   clearTimeout(SYNC_T);SYNC_T=setTimeout(reloadAll,700)}}catch(e){}}
+function stopSync(){if(ES){ES.close();ES=null}SSE_OK=false}
 async function loadDay(){if(!SCRIPT_URL)return;await flushQ();if(Q.length)return;const k=key(NOW());
- try{const r=await (await fetch(api('type=day&date='+k))).json();if(!r||r.error||r.date!==k)return;
+ try{const cheap=DREV&&Date.now()-DFULL<1800000;const r=await (await fetch(api('type=day&date='+k+(cheap?'&rev='+DREV:'')))).json();if(r&&r.same)return;if(!r||r.error||r.date!==k)return;DREV=r.rev||'';DFULL=Date.now();
   DAYOV={};if(r.blocks&&r.blocks.length)DAYOV[k]={blocks:r.blocks};
   DONEMAP={[k]:Object.fromEntries((r.log||[]).filter(x=>x.type==='block').map(x=>[x.id,x.at]))};LOGS={[k]:r.log||[]};
   ls('dayov',DAYOV);ls('done',DONEMAP);ls('logs',LOGS);renderAll()}catch(e){}}
@@ -834,16 +866,16 @@ const offl=()=>{let el=document.querySelector('.offline');if(!navigator.onLine){
 addEventListener('online',()=>{offl();loadAll()});addEventListener('offline',offl);offl();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 function renderAll(){const n=NOW();drawHeader(n);drawToday(n);if(view)drawCal();drawRem();drawFeed();drawSettings()}
-function loadAll(){loadG();loadRem();loadDay();loadNews();loadDD();loadTips()}
+function loadAll(){loadG();loadRem();loadDay();loadNews();loadDD();loadTips();startSync()}
 let lastDay='';
 function tick(){const now=NOW(),k=key(now);
  if(k!==lastDay){const first=!lastDay;lastDay=k;view=new Date(now.getFullYear(),now.getMonth(),1);sel=k;drawCal();loadG();if(!first){DAYOV={};ls('dayov',DAYOV);loadDay()}}
  sky(now);drawHeader(now);drawToday(now)}
 tick();renderAll();go(location.hash.slice(1)||'today');
 loadConfig().then(loadAll);
-setInterval(tick,30000);setInterval(()=>{loadNews();loadDD();loadRem()},60*60000);setInterval(loadDay,5*60000);setInterval(loadTips,3*60*60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();loadRem();loadDay()}});
-$('fmanage').onclick=()=>{go('set');setTimeout(()=>{const el=$('sec-feeds');if(el)el.scrollIntoView({behavior:'smooth'})},60)};
+setInterval(tick,30000);setInterval(()=>{loadNews();loadDD();loadRem()},60*60000);setInterval(()=>{if(document.hidden||quiet())return;if(SSE_OK&&(++POLLN%5))return;loadDay();loadRem()},60000);setInterval(loadTips,3*60*60000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSync();else{tick();reloadAll();startSync()}});
+$('fmanage').onclick=()=>{SPAGE='news';go('set');drawSettings()};
 if(!SCRIPT_URL&&!ls('askedUrl')){ls('askedUrl',1);setTimeout(editConn,700)}
 </script>
 </body></html>
