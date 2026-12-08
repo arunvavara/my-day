@@ -200,6 +200,10 @@ html.desk .savebar{bottom:20px;z-index:25}
 html.desk .sheet{align-items:center;z-index:40}
 html.desk .sheet .box{border-radius:22px;max-width:520px;padding-bottom:22px}
 html.desk *::-webkit-scrollbar{width:8px}html.desk *::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:8px}
+.pvback{margin-top:10px;padding:8px 14px;border-radius:12px;border:1px solid rgba(246,200,106,.5);background:rgba(246,200,106,.1);color:var(--gold);font:inherit;font-size:14px;cursor:pointer}
+.pvgo{width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1px dashed rgba(246,200,106,.5);background:rgba(246,200,106,.08);color:var(--gold);font:inherit;font-size:14px;cursor:pointer}
+html.desk .pvgo{display:none}
+.blk.pv .check{display:grid;place-items:center;opacity:.6}
 </style><script>if(matchMedia("(min-width:1000px)").matches)document.documentElement.classList.add("desk")</script></head><body>
 
 <header class="sky" id="sky">
@@ -389,7 +393,28 @@ function drawToday0(now){
  $('showAll').textContent=showAll?'Hide ticked items':`Show ticked items (${done})`;$('showAll').style.display=done?'':'none';
  const used=[...new Set(p.map(b=>b.c))];$('legend').innerHTML=used.map(id=>{const c=TAG(id);return `<span><i style="background:${c[2]}"></i>${esc(c[0])}</span>`}).join('');
 }
-function drawToday(now){drawToday0(now);
+/* ----- preview another day (calendar click) ----- */
+let PREV=null;
+function drawPreview(dt){
+ const k=key(dt),tk=key(NOW()),p=dayPlan(dt),dn=DONEMAP[k]||{},sch=scheduleFor(dt),past=k<tk;
+ $('tseg').hidden=true;['plan','todo','done'].forEach(s=>$('tp-'+s).hidden=s!=='plan');
+ $('adj').innerHTML='';$('showAll').style.display='none';
+ const kd=keyFor(k).map(x=>' · '+esc(x.label)).join('');
+ $('now').innerHTML=`<div class="ring"><div class="ic">📅</div></div><div class="nt"><div class="cat" style="color:var(--gold)">Viewing ${past?'a past day':'another day'}</div><div class="ti">${DAYS[dt.getDay()]}, ${dt.getDate()} ${MON[dt.getMonth()]}</div><div class="de">Schedule: ${sch?esc(sch.name):'none'}${kd}</div><button class="pvback" id="pvback">← Back to today</button></div>`;
+ $('next').innerHTML='<span>👀</span><span>Preview only. You can tick and change items on today.</span>';
+ if(!p.length){$('prog').textContent='';$('tl').innerHTML='';$('legend').innerHTML='';$('blocks').innerHTML='<div class="empty">No schedule for this day.</div>';return}
+ const done=p.filter(b=>dn[b.id]).length,mins=p.reduce((a,b)=>a+b.E-b.S,0);
+ $('prog').innerHTML=past?`${done} of ${p.length} done`:`${p.length} item${p.length>1?'s':''}`;
+ const T0=p[0].S,T1=Math.max(...p.map(b=>b.E));$('tl').innerHTML=p.map(b=>`<span style="width:${100*(b.E-b.S)/(T1-T0)}%;background:${TAG(b.c)[2]};opacity:.9"></span>`).join('');
+ $('blocks').innerHTML=p.map(b=>{const d=!!dn[b.id],C=TAG(b.c);
+  return `<div class="blk pv ${d?'ticked':''}"><span class="bar" style="background:${C[2]}"></span><span class="check ${d?'on':''}" aria-hidden="true">${d?'✓':''}</span><div class="t">${C[1]} ${esc(b.t)}${b.de?`<span>${esc(b.de)}</span>`:''}</div><div class="tm">${fmt(b.s)}<br>${fmt(b.e)}</div><span></span></div>`}).join('');
+ const used=[...new Set(p.map(b=>b.c))];$('legend').innerHTML=used.map(id=>{const c=TAG(id);return `<span><i style="background:${c[2]}"></i>${esc(c[0])}</span>`}).join('');
+ $('pvback').onclick=backToToday}
+function backToToday(){const n=NOW();PREV=null;view=new Date(n.getFullYear(),n.getMonth(),1);sel=key(n);drawCal();drawToday(n);if(!isDesk())go('today')}
+function drawToday(now){
+ if(PREV&&PREV===key(now))PREV=null;
+ if(PREV){const [y,m,d]=PREV.split('-').map(Number);return drawPreview(new Date(y,m-1,d))}
+ $('tseg').hidden=false;drawToday0(now);
  const k=key(now),none=!CFG.schedules.length&&!(DAYOV[k]&&DAYOV[k].blocks);
  if(none){$('blocks').innerHTML='<div class="empty onb"><div style="font-size:34px">🗓</div><h3>Your day is empty</h3><p>Create your first schedule and it will show here, with the time left on each item.</p><button class="btn" id="onb">Create my first schedule</button></div>';
   $('showAll').hidden=true;$('onb').onclick=()=>{go('set');setTimeout(()=>editSchedule(-1),80)}}}
@@ -441,17 +466,19 @@ function drawCal(){
  const sch=scheduleFor(dt);
  $('dayv').innerHTML=`<div class="h"><b>${DAYS[dt.getDay()]}, ${dd} ${MON[mm-1]}</b><a href="https://calendar.google.com/calendar/r/day/${yy}/${mm}/${dd}" target="_blank">Open ↗</a></div>`+
   (items.length?items.map(i=>`<div class="ev"><i style="background:${i[2]}"></i><b>${i[0]}</b><span>${esc(i[1])}</span></div>`).join(''):'<div class="muted" style="margin-top:8px">No events on this day.</div>')+
-  `<div class="muted" style="margin-top:8px;font-size:12.5px">Schedule: ${sch?esc(sch.name):'none'}</div>`;
+  `<div class="muted" style="margin-top:8px;font-size:12.5px">Schedule: ${sch?esc(sch.name):'none'}</div>`+
+  (sch||DAYOV[sel]?`<button class="pvgo" id="pvgo">🗓 See this day's schedule in My day →</button>`:'');
  const up=[];CFG.keydates.forEach(x=>{if((x.to||x.date)>=tk)up.push({d:x.date,l:x.label})});
  (REM||[]).forEach(r=>{const d=new Date(r.start);if(key(d)>=tk)up.push({d:key(d),l:'⏰ '+r.title,t:fmtD(d)})});
  up.sort((a,b)=>a.d.localeCompare(b.d));
  $('upc').innerHTML='<div class="cat" style="color:var(--gold);margin-bottom:4px">Coming up</div>'+(up.length?up.slice(0,8).map(u=>{const [a,b,c2]=u.d.split('-').map(Number),d2=new Date(a,b-1,c2);
   return `<div class="ev"><b>${fmtDay(d2)}</b><span>${esc(u.l)}${u.t?' · '+u.t:''}</span><span class="in">${inDays(dayCount(now,d2))}</span></div>`}).join(''):'<div class="muted">Nothing planned yet.</div>');
 }
-$('cg').onclick=e=>{const d=e.target.closest('.dy[data-k]');if(d){sel=d.dataset.k;drawCal()}};
+$('cg').onclick=e=>{const d=e.target.closest('.dy[data-k]');if(d){sel=d.dataset.k;PREV=sel===key(NOW())?null:sel;drawCal();drawToday(NOW())}};
+$('dayv').addEventListener('click',e=>{if(e.target.closest('#pvgo'))go('today')});
 $('pv').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);drawCal();loadG()};
 $('nx').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);drawCal();loadG()};
-$('td').onclick=()=>{const n=NOW();view=new Date(n.getFullYear(),n.getMonth(),1);sel=key(n);drawCal()};
+$('td').onclick=()=>{const n=NOW();view=new Date(n.getFullYear(),n.getMonth(),1);sel=key(n);PREV=null;drawCal();drawToday(n)};
 async function loadG(){if(!SCRIPT_URL||!view)return;const y=view.getFullYear(),m=view.getMonth();
  try{const list=await (await fetch(api(`start=${new Date(y,m,1).toISOString()}&end=${new Date(y,m+1,1).toISOString()}`))).json();if(!Array.isArray(list))return;
   Object.keys(GEV).forEach(k=>{if(k.startsWith(`${y}-${pad(m+1)}`))delete GEV[k]});list.forEach(ev=>{const k=ev.task?ev.s.slice(0,10):key(new Date(ev.s));(GEV[k]=GEV[k]||[]).push(ev)});ls('gev',GEV);drawCal()}catch(e){}}
